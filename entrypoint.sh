@@ -42,8 +42,11 @@ fi
 if [ -n "${RUNNER_CACHE_DIR:-}" ]; then
   mkdir -p "$RUNNER_CACHE_DIR/npm"
   # Files unused for two weeks go, so the volume stays bounded. (Users of the cache
-  # touch what they read.)
-  find "$RUNNER_CACHE_DIR" -type f -mtime +14 -delete 2>/dev/null || true
+  # touch what they read.) npm's cache is left out: npm never touches a tarball it
+  # reads, and its index entries outlive the content they point to, so pruning by age
+  # deletes content that is still listed and a later install fails with ENOENT.
+  # Package tarballs never change, so npm's cache only grows with new versions.
+  find "$RUNNER_CACHE_DIR" -type f -not -path "$RUNNER_CACHE_DIR/npm/*" -mtime +14 -delete 2>/dev/null || true
   chown runner:runner "$RUNNER_CACHE_DIR" "$RUNNER_CACHE_DIR/npm"
   export npm_config_cache="$RUNNER_CACHE_DIR/npm"
 fi
